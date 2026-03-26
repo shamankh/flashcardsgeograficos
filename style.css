@@ -1,0 +1,60 @@
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+body { background-color: #f4f1ea; color: #333; display: flex; flex-direction: column; min-height: 100vh; }
+.screen { flex: 1; display: none; flex-direction: column; align-items: center; justify-content: center; padding: 20px; }
+.screen.active { display: flex; }
+.hidden { display: none !important; }
+
+/* Setup Screen */
+h1, h2 { text-align: center; margin-bottom: 20px; color: #2c3e50; }
+.buttons button, .btn-start { padding: 10px 20px; margin: 5px; font-size: 16px; cursor: pointer; border: none; border-radius: 5px; background-color: #27ae60; color: white; font-weight: bold; transition: 0.3s; }
+.buttons button:hover, .btn-start:hover { background-color: #219150; }
+#names-inputs input { display: block; margin: 10px auto; padding: 10px; font-size: 16px; width: 80%; max-width: 300px; text-transform: uppercase;}
+
+/* Game Screen */
+.game-container { display: flex; flex-direction: row; width: 100%; max-width: 1400px; gap: 20px; align-items: flex-start; }
+.board-area { flex: 2; display: flex; flex-direction: column; align-items: center; }
+#turn-indicator { background: #34495e; color: white; padding: 10px 20px; border-radius: 8px; margin-bottom: 10px; width: 100%; text-align: center; text-transform: uppercase;}
+#turn-indicator span { color: #f1c40f; }
+.board-wrapper { position: relative; width: 100%; max-width: 900px; border: 5px solid #8B4513; border-radius: 10px; overflow: hidden; box-shadow: 0 10px 20px rgba(0,0,0,0.3); }
+#board-img { width: 100%; display: block; }
+
+/* Area clicável do baralho no tabuleiro (ajustado por porcentagem para ficar sobre a imagem original) */
+#deck-click-area {
+    position: absolute;
+    bottom: 22%; 
+    left: 40%;
+    width: 20%;
+    height: 25%;
+    cursor: pointer;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 10px;
+}
+#deck-click-area:hover { background: rgba(255, 215, 0, 0.3); box-shadow: 0 0 15px rgba(255, 215, 0, 0.8); }
+
+/* Scoreboard */
+.scoreboard-area { flex: 1; background: white; padding: 20px; border-radius: 10px; box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+table { width: 100%; border-collapse: collapse; margin-top: 10px; text-align: center; text-transform: uppercase; font-size: 14px;}
+th, td { border: 1px solid #ddd; padding: 8px; }
+th { background-color: #34495e; color: white; }
+#cards-left { margin-top: 15px; font-weight: bold; text-align: center; }
+
+/* Modal */
+.modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); display: flex; justify-content: center; align-items: center; z-index: 1000; }
+.modal-content { background: white; width: 90%; max-width: 1000px; display: flex; border-radius: 15px; overflow: hidden; box-shadow: 0 0 20px rgba(0,0,0,0.5); }
+.modal-left { flex: 1; background: #000; display: flex; align-items: center; justify-content: center; }
+.modal-left img { max-width: 100%; max-height: 60vh; object-fit: contain; }
+.modal-right { flex: 1; padding: 30px; display: flex; flex-direction: column; justify-content: center; }
+#modal-question { font-size: 24px; margin-bottom: 20px; text-transform: uppercase; color: #2c3e50; }
+.options-container button { display: block; width: 100%; padding: 15px; margin-bottom: 10px; font-size: 16px; text-align: left; cursor: pointer; border: 2px solid #ddd; border-radius: 8px; background: #f9f9f9; text-transform: uppercase; transition: 0.2s;}
+.options-container button:hover { background: #e0f7fa; border-color: #00bcd4; }
+
+/* Footer */
+footer { background: #2c3e50; color: white; text-align: center; padding: 15px; font-size: 14px; margin-top: auto; }
+footer a { color: #f1c40f; text-decoration: none; font-weight: bold; }
+footer a:hover { text-decoration: underline; }
+
+@media (max-width: 900px) {
+    .game-container { flex-direction: column; }
+    .modal-content { flex-direction: column; }
+    .modal-left img { max-height: 30vh; }
+}

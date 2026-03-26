@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FlashCards Geográficos</title>
+    <style>
+        /* ESTILOS (CSS) */
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: #f4f1ea; color: #333; display: flex; flex-direction: column; min-height: 100vh; overflow-x: hidden; }
+        
+        /* Controle de Telas */
+        #setup-screen { display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 1; padding: 20px; }
+        #game-screen { display: none; flex-direction: column; align-items: center; padding: 0; flex: 1; width: 100%; }
+        #end-screen { display: none; flex-direction: column; align-items: center; justify-content: center; flex: 1; padding: 20px; }
+        #player-names-selection { display: none; text-align: center; width: 100%; margin-top: 20px; }
+        #player-count-selection { text-align: center; }
+
+        /* Elementos da Tela Inicial */
+        h1, h2 { text-align: center; margin-bottom: 20px; color: #2c3e50; }
+        .buttons button, .btn-start { padding: 12px 24px; margin: 5px; font-size: 16px; cursor: pointer; border: none; border-radius: 5px; background-color: #27ae60; color: white; font-weight: bold; transition: 0.3s; }
+        .buttons button:hover, .btn-start:hover { background-color: #219150; }
+        #names-inputs input { display: block; margin: 10px auto; padding: 10px; font-size: 16px; width: 80%; max-width: 300px; text-transform: uppercase; border: 1px solid #ccc; border-radius: 5px;}
+
+        /* Tela do Jogo e Tabuleiro */
+        .game-container { display: flex; flex-direction: column; width: 100%; align-items: center; }
+        .board-area { width: 100%; display: flex; flex-direction: column; align-items: center; background-color: #1a252f; padding-top: 10px; }
+        
+        #turn-indicator { background: #34495e; color: white; padding: 10px 20px; border-radius: 8px; margin: 10px 0; width: 90%; max-width: 1200px; text-align: center; text-transform: uppercase;}
+        #turn-indicator span { color: #f1c40f; }
+        
+        .board-wrapper { position: relative; width: 100%; max-width: 1920px; border-top: 5px solid #8B4513; border-bottom: 5px solid #8B4513; overflow: hidden; box-shadow: 0 10px 20px rgba(0,0,0,0.5); }
+        #board-img { width: 100%; display: block; object-fit: cover; }
+
+        /* Area clicável do baralho no tabuleiro */
+        #deck-click-area { position: absolute; bottom: 22%; left: 40%; width: 20%; height: 25%; cursor: pointer; background: rgba(255, 255, 255, 0.1); border-radius: 10px; }
+        #deck-click-area:hover { background: rgba(255, 215, 0, 0.3); box-shadow: 0 0 15px rgba(255, 215, 0, 0.8); }
+
+        /* Placar */
+        .scoreboard-area { width: 90%; max-width: 1200px; background: white; padding: 20px; border-radius: 10px; box-shadow: 0 5px 15px rgba(0,0,0,0.1); margin: 30px 0; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; text-align: center; text-transform: uppercase; font-size: 16px;}
+        th, td { border: 1px solid #ddd; padding: 12px 5px; }
+        th { background-color: #34495e; color: white; }
+        #cards-left { margin-top: 20px; font-weight: bold; text-align: center; font-size: 18px;}
+
+        /* Modal da Pergunta */
+        #card-modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); display: none; justify-content: center; align-items: center; z-index: 1000; }
+        .modal-content { background: white; width: 95%; max-width: 1200px; display: flex; border-radius: 15px; overflow: hidden; box-shadow: 0 0 20px rgba(0,0,0,0.5); }
+        .modal-left { flex: 1.2; background: #000; display: flex; align-items: center; justify-content: center; padding: 10px; }
+        .modal-left img { max-width: 100%; max-height: 70vh; object-fit: contain; border-radius: 8px;}
+        .modal-right { flex: 1; padding: 30px; display: flex; flex-direction: column; justify-content: center; }
+        #modal-question { font-size: 24px; margin-bottom: 20px; text-transform: uppercase; color: #2c3e50; line-height: 1.4;}
+        .options-container button { display: block; width: 100%; padding: 15px; margin-bottom: 10px; font-size: 18px; text-align: left; cursor: pointer; border: 2px solid #ddd; border-radius: 8px; background: #f9f9f9; text-transform: uppercase; transition: 0.2s;}
+        .options-container button:hover { background: #e0f7fa; border-color: #00bcd4; }
+
+        /* Rodapé */
+        footer { background: #2c3e50; color: white; text-align: center; padding: 15px; font-size: 14px; margin-top: auto; width: 100%; }
+        footer a { color: #f1c40f; text-decoration: none; font-weight: bold; }
+        footer a:hover { text-decoration: underline; }
+
+        /* Responsividade para telas menores */
+        @media (max-width: 900px) {
+            .modal-content { flex-direction: column; }
+            .modal-left img { max-height: 40vh; }
+            table { font-size: 14px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="setup-screen">
+        <h1>Bem-vindo ao FlashCards Geográficos</h1>
+        
+        <div id="player-count-selection">
+            <h2>Selecione a quantidade de jogadores:</h2>
+            <div class="buttons">
+                <button onclick="selectPlayerCount(1)">1 Jogador</button>
+                <button onclick="selectPlayerCount(2)">2 Jogadores</button>
+                <button onclick="selectPlayerCount(3)">3 Jogadores</button>
+                <button onclick="selectPlayerCount(4)">4 Jogadores</button>
+            </div>
+        </div>
+        
+        <div id="player-names-selection">
+            <h2>Insira o nome dos jogadores:</h2>
+            <div id="names-inputs"></div>
+            <button onclick="startGame()" class="btn-start" style="margin-top: 15px;">Iniciar Jogo</button>
+        </div>
+    </div>
+
+    <div id="game-screen">
+        <div class="game-container">
+            
+            <div class="board-area">
+                <h2 id="turn-indicator">Vez de: <span></span></h2>
+                <div class="board-wrapper">
+                    <img src="assets/tabuleiro.jpg" alt="Tabuleiro FlashCards Geográficos" id="board-img">
+                    <div id="deck-click-area" onclick="drawCard()" title="Clique para virar uma carta"></div>
+                </div>
+            </div>
+
+            <div class="scoreboard-area">
+                <h2 style="color: #2c3e50; text-align: center; margin-bottom: 15px;">Placar Oficial</h2>
+                <table id="scoreboard">
+                    <thead>
+                        <tr>
+                            <th>Nome</th>
+                            <th>Verde</th>
+                            <th>Laranja</th>
+                            <th>Azul</th>
+                            <th>Acertos</th>
+                            <th>Erros</th>
+                        </tr>
+                    </thead>
+                    <tbody id="scoreboard-body">
+                        </tbody>
+                </table>
+                <p id="cards-left">Cartas restantes no baralho: <span id="cards-left-count">24</span></p>
+            </div>
+        </div>
+    </div>
+
+    <div id="card-modal">
+        <div class="modal-content">
+            <div class="modal-left">
+                <img id="modal-card-img" src="" alt="Carta Sorteada">
+            </div>
+            <div class="modal-right">
+                <h2 id="modal-question">PERGUNTA AQUI</h2>
+                <div id="modal-options" class="options-container">
+                    </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="end-screen">
+        <h1 style="font-size: 40px; color: #27ae60; margin-bottom: 10px;">Fim de Jogo!</h1>
+        <h2 id="winner-announcement" style="font-size: 28px; margin-bottom: 30px;"></h2>
+        <button onclick="location.reload()" class="btn-start" style="font-size: 20px; padding: 15px 30px;">Jogar Novamente</button>
+    </div>
+
+    <footer>
+        Produzido por - Prof. Me. Christopher De Andrade Cardoso | Site - <a href="https://www.youtube.com/@razoesfilosoficas" target="_blank">https://www.youtube.com/@razoesfilosoficas</a>
+    </footer>
+
+    <script>
+        // Efeitos Sonoros
+        const audioCarta = new Audio('assets/sounds/carta.mp3');
+        const audioAcerto = new Audio('assets/sounds/acerto.mp3');
+        const audioErro = new Audio('assets/sounds/erro.mp3');
+
+        // Base de Dados das Cartas
+        const database = [
+            // AZUL
+            { id: 'azul1', color: 'azul', img: 'assets/cartoes/azul/azul1.jpg', q: 'Qual estado possui o maior parque industrial do país?', options: ['A) São Paulo', 'B) Amazonas', 'C) Pará', 'D) Maranhão'], ans: 0 },
+            { id: 'azul2', color: 'azul', img: 'assets/cartoes/azul/azul2.jpg', q: 'Esse fenômeno é chamado de:', options: ['A) Desertificação', 'B) Urbanização', 'C) Reflorestamento', 'D) Mineração'], ans: 1 },
+            { id: 'azul3', color: 'azul', img: 'assets/cartoes/azul/azul3.jpg', q: 'Qual produto agrícola é amplamente produzido?', options: ['A) Soja', 'B) Algodão Egípcio', 'C) Chá', 'D) Cacau'], ans: 0 },
+            { id: 'azul4', color: 'azul', img: 'assets/cartoes/azul/azul4.jpg', q: 'Qual meio de transporte é mais utilizado para cargas no Brasil?', options: ['A) Rodovias', 'B) Hidrovias', 'C) Aerovias', 'D) Ferrovias'], ans: 0 },
+            { id: 'azul5', color: 'azul', img: 'assets/cartoes/azul/azul5.jpg', q: 'O que significa PIB?', options: ['A) Produto Industrial Básico', 'B) Produto Interno Bruto', 'C) Produção Internacional Brasileira', 'D) Processo Industrial Básico'], ans: 1 },
+            { id: 'azul6', color: 'azul', img: 'assets/cartoes/azul/azul6.jpg', q: 'Qual atividade econômica é importante no Sul?', options: ['A) Pecuária e agricultura', 'B) Extração de petróleo', 'C) Pesca no mar', 'D) Mineração de ouro'], ans: 0 },
+            { id: 'azul7', color: 'azul', img: 'assets/cartoes/azul/azul7.jpg', q: 'Industrialização significa:', options: ['A) produção agrícola', 'B) produção em fábricas', 'C) extração mineral', 'D) turismo'], ans: 1 },
+            { id: 'azul8', color: 'azul', img: 'assets/cartoes/azul/azul8.jpg', q: 'Qual cidade é considerada o principal centro financeiro do Brasil?', options: ['A) Rio de Janeiro', 'B) São Paulo', 'C) Salvador', 'D) Manaus'], ans: 1 },
+            // LARANJA
+            { id: 'laranja1', color: 'laranja', img: 'assets/cartoes/laranja/laranja1.jpg', q: 'Qual atividade econômica predominou no período colonial?', options: ['A) Café.', 'B) Cana-de-açúcar.', 'C) Soja.', 'D) Borracha.'], ans: 1 },
+            { id: 'laranja2', color: 'laranja', img: 'assets/cartoes/laranja/laranja2.jpg', q: 'O clima semiárido caracteriza-se por:', options: ['A) Chuvas abundantes.', 'B) Temperaturas baixas.', 'C) Pouca chuva e longos períodos de seca.', 'D) Neve frequente.'], ans: 2 },
+            { id: 'laranja3', color: 'laranja', img: 'assets/cartoes/laranja/laranja3.jpg', q: 'Em qual região ela predomina?', options: ['A) Amazônia.', 'B) Nordeste.', 'C) Sul.', 'D) Centro-Oeste.'], ans: 1 },
+            { id: 'laranja4', color: 'laranja', img: 'assets/cartoes/laranja/laranja4.jpg', q: 'Qual cidade é um grande polo industrial nordestino?', options: ['A) Recife.', 'B) Manaus.', 'C) Porto Alegre.', 'D) Curitiba.'], ans: 0 },
+            { id: 'laranja5', color: 'laranja', img: 'assets/cartoes/laranja/laranja5.jpg', q: 'O turismo na região é favorecido principalmente por:', options: ['A) Clima frio.', 'B) Praias e paisagens naturais.', 'C) Mineração.', 'D) Neve.'], ans: 1 },
+            { id: 'laranja6', color: 'laranja', img: 'assets/cartoes/laranja/laranja6.jpg', q: 'Ele é conhecido como:', options: ['A) Rio da Integração Nacional.', 'B) Rio das Cataratas.', 'C) Rio das Montanhas.', 'D) Rio do Café.'], ans: 0 },
+            { id: 'laranja7', color: 'laranja', img: 'assets/cartoes/laranja/laranja7.jpg', q: 'Qual manifestação cultural é típica da região?', options: ['A) Frevo.', 'B) Tango.', 'C) Flamenco.', 'D) Salsa.'], ans: 0 },
+            { id: 'laranja8', color: 'laranja', img: 'assets/cartoes/laranja/laranja8.jpg', q: 'A fonte dessa energia é:', options: ['A) A água.', 'B) O vento.', 'C) A gasolina.', 'D) O carvão.'], ans: 1 },
+            // VERDE
+            { id: 'verde1', color: 'verde', img: 'assets/cartoes/verde/verde1.jpg', q: 'Qual é o principal bioma da Amazônia?', options: ['A) Cerrado', 'B) Mata Atlântica', 'C) Floresta Equatorial', 'D) Caatinga'], ans: 2 },
+            { id: 'verde2', color: 'verde', img: 'assets/cartoes/verde/verde2.jpg', q: 'Qual é o maior rio em volume de água do mundo?', options: ['A) Rio Amazonas', 'B) Rio São Francisco', 'C) Rio Paraná', 'D) Rio Tocantins'], ans: 0 },
+            { id: 'verde3', color: 'verde', img: 'assets/cartoes/verde/verde3.jpg', q: 'Qual mineral é amplamente explorado na Serra dos Carajás?', options: ['A) Ouro', 'B) Ferro', 'C) Cobre', 'D) Prata'], ans: 1 },
+            { id: 'verde4', color: 'verde', img: 'assets/cartoes/verde/verde4.jpg', q: 'Qual foi um dos principais objetivos da ocupação da Amazônia?', options: ['A) Desenvolver o turismo', 'B) Integrar o território nacional', 'C) Criar reservas indígenas', 'D) Construir universidades'], ans: 1 },
+            { id: 'verde5', color: 'verde', img: 'assets/cartoes/verde/verde5.jpg', q: 'O que significa baixa densidade populacional?', options: ['A) Muitas pessoas em pouco espaço', 'B) Poucas pessoas em grande área', 'C) Muitas cidades grandes', 'D) Muitos turistas'], ans: 1 },
+            { id: 'verde6', color: 'verde', img: 'assets/cartoes/verde/verde6.jpg', q: 'Biodiversidade significa:', options: ['A) Variedade de seres vivos', 'B) Quantidade de rios', 'C) Quantidade de cidades', 'D) Variedade de climas'], ans: 0 },
+            { id: 'verde7', color: 'verde', img: 'assets/cartoes/verde/verde7.jpg', q: 'A floresta contribui para:', options: ['A) O aumento da desertificação', 'B) A regulação do clima e das chuvas', 'C) O aumento da poluição', 'D) A redução dos rios'], ans: 1 },
+            { id: 'verde8', color: 'verde', img: 'assets/cartoes/verde/verde8.jpg', q: 'Qual é o principal objetivo dessas áreas?', options: ['A) Proteger a natureza', 'B) Explorar minerais', 'C) Construir cidades', 'D) Criar indústrias'], ans: 0 }
+        ];
+
+        let players = [];
+        let currentPlayerIndex = 0;
+        let deck = [];
+        let currentCard = null;
+
+        // Configuração Inicial 
+        function selectPlayerCount(count) {
+            document.getElementById('player-count-selection').style.display = 'none';
+            const namesDiv = document.getElementById('names-inputs');
+            namesDiv.innerHTML = '';
+            for(let i=1; i<=count; i++) {
+                namesDiv.innerHTML += `<input type="text" id="p${i}-name" placeholder="Nome do Jogador ${i}" required autocomplete="off">`;
+            }
+            document.getElementById('player-names-selection').style.display = 'block';
+        }
+
+        function startGame() {
+            const inputs = document.querySelectorAll('#names-inputs input');
+            players = [];
+            
+            inputs.forEach(input => {
+                let name = input.value.trim() || `Jogador ${players.length + 1}`;
+                players.push({ name: name.toUpperCase(), verde: 0, laranja: 0, azul: 0, acertos: 0, erros: 0 });
+            });
+
+            if(players.length === 0) {
+                alert("Selecione pelo menos 1 jogador recarregando a página.");
+                return;
+            }
+
+            // Embaralhar cartas
+            deck = [...database].sort(() => Math.random() - 0.5);
+            
+            // Troca da Tela de Setup para a Tela do Jogo
+            document.getElementById('setup-screen').style.display = 'none';
+            document.getElementById('game-screen').style.display = 'flex';
+            
+            updateScoreboard();
+            updateTurnIndicator();
+        }
+
+        function updateScoreboard() {
+            const tbody = document.getElementById('scoreboard-body');
+            tbody.innerHTML = '';
+            players.forEach(p => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td><strong>${p.name}</strong></td>
+                        <td style="color: #27ae60; font-weight: bold; font-size: 18px;">${p.verde}</td>
+                        <td style="color: #e67e22; font-weight: bold; font-size: 18px;">${p.laranja}</td>
+                        <td style="color: #2980b9; font-weight: bold; font-size: 18px;">${p.azul}</td>
+                        <td style="font-weight: bold; font-size: 18px;">${p.acertos}</td>
+                        <td style="color: #c0392b; font-weight: bold; font-size: 18px;">${p.erros}</td>
+                    </tr>
+                `;
+            });
+            document.getElementById('cards-left-count').innerText = deck.length;
+        }
+
+        function updateTurnIndicator() {
+            if (players.length > 0) {
+                document.querySelector('#turn-indicator span').innerText = players[currentPlayerIndex].name;
+            }
+        }
+
+        // Lógica de Compra e Resposta
+        function drawCard() {
+            if (deck.length === 0) return endGame();
+
+            // Toca som da carta
+            audioCarta.currentTime = 0;
+            audioCarta.play().catch(e => console.log("Áudio bloqueado pelo navegador até o primeiro clique"));
+
+            currentCard = deck.pop();
+            
+            // Atualiza Modal
+            document.getElementById('modal-card-img').src = currentCard.img;
+            document.getElementById('modal-question').innerText = currentCard.q;
+            
+            const optionsDiv = document.getElementById('modal-options');
+            optionsDiv.innerHTML = '';
+            
+            currentCard.options.forEach((opt, index) => {
+                const btn = document.createElement('button');
+                btn.innerText = opt;
+                btn.onclick = () => checkAnswer(index);
+                optionsDiv.appendChild(btn);
+            });
+
+            document.getElementById('card-modal').style.display = 'flex';
+        }
+
+        function checkAnswer(selectedIndex) {
+            let player = players[currentPlayerIndex];
+            
+            if (selectedIndex === currentCard.ans) {
+                // Toca som de acerto
+                audioAcerto.currentTime = 0;
+                audioAcerto.play();
+                alert("✅ Resposta Correta!");
+                player[currentCard.color]++;
+                player.acertos++;
+            } else {
+                // Toca som de erro
+                audioErro.currentTime = 0;
+                audioErro.play();
+                // Alerta ajustado para NÃO mostrar a resposta certa
+                alert("❌ Resposta Incorreta!\n\n🔄 Esta carta voltará para o final do baralho!");
+                player.erros++;
+                
+                // DEVOLVE A CARTA PARA O FUNDO DO BARALHO
+                deck.unshift(currentCard);
+            }
+
+            // Fechar Modal
+            document.getElementById('card-modal').style.display = 'none';
+            
+            // Passar a vez
+            currentPlayerIndex = (currentPlayerIndex + 1) % players.length;
+            
+            updateScoreboard();
+            updateTurnIndicator();
+
+            if (deck.length === 0) {
+                setTimeout(endGame, 500); 
+            }
+        }
+
+        function endGame() {
+            document.getElementById('game-screen').style.display = 'none';
+            document.getElementById('end-screen').style.display = 'flex';
+            
+            // Calcular vencedor
+            let winner = players.reduce((prev, current) => (prev.acertos > current.acertos) ? prev : current);
+            
+            document.getElementById('winner-announcement').innerText = `O Vencedor é ${winner.name} com ${winner.acertos} acertos!`;
+        }
+    </script>
+</body>
+</html>
